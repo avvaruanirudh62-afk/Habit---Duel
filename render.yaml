@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: habit-duel
+    env: node
+    plan: free
+    autoDeploy: true
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DB_PATH
+        value: /var/data/habits.db
+    disk:
+      name: habit-duel-data
+      mountPath: /var/data
+      sizeGB: 1
