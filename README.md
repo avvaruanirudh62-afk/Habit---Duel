@@ -27,4 +27,4 @@ View your app in AI Studio: https://ai.studio/apps/ccff98ec-05b9-457b-924d-f5f9c
 
 Notes:
 - The app listens on `PORT` automatically in Render.
-- SQLite persists at `/var/data/habits.db` using Render disk via `DB_PATH`.
+- On Render free tier, SQLite uses `/tmp/habits.db` (ephemeral storage).
