@@ -23,7 +23,8 @@ import {
   LogOut,
   UserPlus,
   UserMinus,
-  Search
+  Search,
+  Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -55,6 +56,13 @@ interface DayStat {
   completed: number;
 }
 
+interface SocialActivity {
+  date: string;
+  name: string;
+  user_id: number;
+  completed_count: number;
+}
+
 // --- Components ---
 
 const HabitIcon = ({ category }: { category: string }) => {
@@ -66,6 +74,208 @@ const HabitIcon = ({ category }: { category: string }) => {
   }
 };
 
+const SocialCalendar = ({ activity, friends, currentUser }: { activity: SocialActivity[], friends: User[], currentUser: User }) => {
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  
+  const daysInMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 0).getDate();
+  const firstDayOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1).getDay();
+  
+  const monthName = currentMonth.toLocaleString('default', { month: 'long' });
+  const year = currentMonth.getFullYear();
+
+  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+  const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
+
+  const getActivityForDay = (day: number) => {
+    const dateStr = `${year}-${String(currentMonth.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return activity.filter(a => a.date === dateStr);
+  };
+
+  const getHeatmapClass = (dayActivity: SocialActivity[]) => {
+    const totalCompletions = dayActivity.reduce((acc, a) => acc + a.completed_count, 0);
+    if (totalCompletions === 0) return 'bg-white';
+    if (totalCompletions < 5) return 'bg-emerald-50';
+    if (totalCompletions < 10) return 'bg-emerald-100';
+    if (totalCompletions < 20) return 'bg-emerald-200';
+    return 'bg-emerald-300';
+  };
+
+  const selectedDayActivity = selectedDay ? getActivityForDay(selectedDay) : [];
+
+  return (
+    <div className="space-y-8">
+      <header className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-bold text-black/30 uppercase tracking-widest mb-1">Social Arena</p>
+          <h2 className="text-4xl font-bold tracking-tight">Arena Calendar</h2>
+        </div>
+        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-black/5">
+          <button 
+            onClick={() => {
+              const next = new Date(currentMonth);
+              next.setMonth(next.getMonth() - 1);
+              setCurrentMonth(next);
+              setSelectedDay(null);
+            }}
+            className="p-2 hover:bg-black/5 rounded-lg transition-colors"
+          >
+            <ArrowRight className="w-4 h-4 rotate-180" />
+          </button>
+          <span className="font-bold px-4 text-sm min-w-[120px] text-center">{monthName} {year}</span>
+          <button 
+            onClick={() => {
+              const next = new Date(currentMonth);
+              next.setMonth(next.getMonth() + 1);
+              setCurrentMonth(next);
+              setSelectedDay(null);
+            }}
+            className="p-2 hover:bg-black/5 rounded-lg transition-colors"
+          >
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="lg:col-span-3">
+          <div className="grid grid-cols-7 gap-px bg-black/5 rounded-3xl overflow-hidden border border-black/5 shadow-sm">
+            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+              <div key={d} className="bg-white p-4 text-center text-[10px] font-bold text-black/30 uppercase tracking-widest">
+                {d}
+              </div>
+            ))}
+            {blanks.map(b => <div key={`blank-${b}`} className="bg-white/50 min-h-[100px]" />)}
+            {days.map(day => {
+              const dayActivity = getActivityForDay(day);
+              const isToday = new Date().getDate() === day && new Date().getMonth() === currentMonth.getMonth() && new Date().getFullYear() === currentMonth.getFullYear();
+              const isSelected = selectedDay === day;
+              const hasSynergy = dayActivity.length > 1;
+              
+              return (
+                <div 
+                  key={day} 
+                  onClick={() => setSelectedDay(day)}
+                  className={`p-3 min-h-[100px] flex flex-col gap-2 transition-all cursor-pointer relative group ${getHeatmapClass(dayActivity)} ${isToday ? 'ring-2 ring-inset ring-black z-10' : ''} ${isSelected ? 'ring-2 ring-inset ring-emerald-500 z-10' : ''}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-bold ${isToday ? 'text-black' : 'text-black/20'}`}>{day}</span>
+                    {hasSynergy && (
+                      <Zap className="w-3 h-3 text-emerald-600 animate-pulse" />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {dayActivity.slice(0, 4).map(a => (
+                      <div 
+                        key={a.user_id} 
+                        className="w-5 h-5 rounded-full bg-black text-white text-[7px] flex items-center justify-center font-bold border border-white shadow-sm"
+                      >
+                        {a.name[0]}
+                      </div>
+                    ))}
+                    {dayActivity.length > 4 && (
+                      <div className="w-5 h-5 rounded-full bg-black/10 text-black text-[7px] flex items-center justify-center font-bold border border-white">
+                        +{dayActivity.length - 4}
+                      </div>
+                    )}
+                  </div>
+                  {dayActivity.length > 0 && (
+                    <div className="mt-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                      <p className="text-[8px] font-bold text-black/40 uppercase tracking-tighter">
+                        {dayActivity.length} Active
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          <div className="card p-6 bg-white border border-black/5 min-h-[400px]">
+            {selectedDay ? (
+              <div className="space-y-6">
+                <header>
+                  <p className="text-[10px] font-bold text-black/30 uppercase tracking-widest mb-1">Day Intel</p>
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-2xl font-bold tracking-tight">{monthName} {selectedDay}</h3>
+                    {selectedDayActivity.length > 1 && (
+                      <div className="flex items-center gap-1 bg-emerald-500 text-white px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest animate-bounce">
+                        <Zap className="w-3 h-3" />
+                        Synergy
+                      </div>
+                    )}
+                  </div>
+                </header>
+                
+                <div className="space-y-4">
+                  {selectedDayActivity.length > 0 ? (
+                    selectedDayActivity.map(a => (
+                      <div key={a.user_id} className="flex items-center gap-3 p-3 rounded-xl bg-black/5">
+                        <div className="w-10 h-10 bg-black text-white rounded-lg flex items-center justify-center font-bold">
+                          {a.name[0]}
+                        </div>
+                        <div>
+                          <p className="font-bold text-sm">{a.name}</p>
+                          <p className="text-[10px] text-black/40 uppercase font-bold tracking-widest">
+                            {a.completed_count} Habits Done
+                          </p>
+                        </div>
+                        <div className="ml-auto">
+                          {a.completed_count >= 5 ? (
+                            <Trophy className="w-4 h-4 text-yellow-500" />
+                          ) : (
+                            <Flame className="w-4 h-4 text-orange-500" />
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-12">
+                      <div className="w-12 h-12 bg-black/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Target className="w-6 h-6 text-black/20" />
+                      </div>
+                      <p className="text-sm text-black/40 font-medium italic">No activity recorded for this day.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-center space-y-4 opacity-40">
+                <Calendar className="w-12 h-12" />
+                <p className="text-sm font-medium">Select a day to view <br/>Arena activity</p>
+              </div>
+            )}
+          </div>
+
+          <div className="card p-6 bg-black text-white">
+            <h4 className="font-bold text-sm mb-4 uppercase tracking-widest opacity-60">Arena Legend</h4>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 text-xs">
+                <div className="w-3 h-3 rounded-sm bg-emerald-300" />
+                <span>Elite (20+ Habits)</span>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                <div className="w-3 h-3 rounded-sm bg-emerald-100" />
+                <span>Active (5-10 Habits)</span>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                <div className="w-3 h-3 rounded-sm bg-white border border-white/20" />
+                <span>Quiet (0 Habits)</span>
+              </div>
+              <div className="pt-3 border-t border-white/10 flex items-center gap-3 text-xs text-emerald-400">
+                <Zap className="w-3 h-3" />
+                <span className="font-bold">Synergy Active (2+ Duelists)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -73,31 +283,28 @@ export default function App() {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
   const [stats, setStats] = useState<Record<number, DayStat[]>>({});
-  const [view, setView] = useState<'today' | 'portfolio' | 'competition' | 'social'>('today');
+  const [view, setView] = useState<'today' | 'portfolio' | 'competition' | 'social' | 'calendar'>('today');
   const [loading, setLoading] = useState(true);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authError, setAuthError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-
-  const today = new Date().toISOString().split('T')[0];
+  const [socialActivity, setSocialActivity] = useState<SocialActivity[]>([]);
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
 
   // Fetch initial data
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [usersRes, habitsRes, logsRes] = await Promise.all([
+        const [usersRes, habitsRes] = await Promise.all([
           fetch('/api/users'),
-          fetch('/api/habits'),
-          fetch(`/api/logs/${today}`)
+          fetch('/api/habits')
         ]);
         
         const usersData = await usersRes.json();
         const habitsData = await habitsRes.json();
-        const logsData = await logsRes.json();
 
         setUsers(usersData);
         setHabits(habitsData);
-        setLogs(logsData);
 
         // Fetch stats for all users
         const statsPromises = usersData.map((u: User) => fetch(`/api/stats/${u.id}`).then(r => r.json()));
@@ -119,6 +326,10 @@ export default function App() {
             const friendsRes = await fetch(`/api/friends/${found.id}`);
             const friendsData = await friendsRes.json();
             setFriends(friendsData);
+
+            const activityRes = await fetch(`/api/social/activity/${found.id}`);
+            const activityData = await activityRes.json();
+            setSocialActivity(activityData);
           }
         }
       } catch (error) {
@@ -131,6 +342,16 @@ export default function App() {
     fetchData();
   }, []);
 
+  // Fetch logs when selectedDate changes
+  useEffect(() => {
+    const fetchLogs = async () => {
+      const res = await fetch(`/api/logs/${selectedDate}`);
+      const data = await res.json();
+      setLogs(data);
+    };
+    fetchLogs();
+  }, [selectedDate]);
+
   // WebSocket for real-time updates
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -139,7 +360,22 @@ export default function App() {
     ws.onmessage = (event) => {
       const { type, payload } = JSON.parse(event.data);
       if (type === 'LOG_UPDATE') {
-        if (payload.date === today) {
+        // Update social activity if it's a friend
+        if (payload.completed) {
+          setSocialActivity(prev => {
+            const user = users.find(u => u.id === payload.user_id);
+            if (!user) return prev;
+            
+            const existing = prev.find(a => a.date === payload.date && a.user_id === payload.user_id);
+            if (existing) {
+              return prev.map(a => a === existing ? { ...a, completed_count: a.completed_count + 1 } : a);
+            } else {
+              return [{ date: payload.date, name: user.name, user_id: user.id, completed_count: 1 }, ...prev];
+            }
+          });
+        }
+
+        if (payload.date === selectedDate) {
           setLogs(prev => {
             const existing = prev.findIndex(l => l.user_id === payload.user_id && l.habit_id === payload.habit_id);
             if (existing > -1) {
@@ -161,7 +397,7 @@ export default function App() {
     };
 
     return () => ws.close();
-  }, [today]);
+  }, [selectedDate, users]);
 
   const handleToggleHabit = async (habitId: number) => {
     if (!currentUser) return;
@@ -176,7 +412,7 @@ export default function App() {
         body: JSON.stringify({
           user_id: currentUser.id,
           habit_id: habitId,
-          date: today,
+          date: selectedDate,
           completed
         })
       });
@@ -213,17 +449,20 @@ export default function App() {
       setCurrentUser(data);
       localStorage.setItem('habit_duel_user', JSON.stringify(data));
       
-      // Fetch friends and stats for the logged-in user
-      const [friendsRes, statsRes] = await Promise.all([
+      // Fetch friends, stats, and social activity for the logged-in user
+      const [friendsRes, statsRes, activityRes] = await Promise.all([
         fetch(`/api/friends/${data.id}`),
-        fetch(`/api/stats/${data.id}`)
+        fetch(`/api/stats/${data.id}`),
+        fetch(`/api/social/activity/${data.id}`)
       ]);
       
       const friendsData = await friendsRes.json();
       const statsData = await statsRes.json();
+      const activityData = await activityRes.json();
       
       setFriends(friendsData);
       setStats(prev => ({ ...prev, [data.id]: statsData }));
+      setSocialActivity(activityData);
     } catch (error) {
       setAuthError('An error occurred. Please try again.');
     }
@@ -399,6 +638,13 @@ export default function App() {
             <CheckCircle2 className="w-4 h-4" />
             <span className="font-medium text-sm">Today's Habits</span>
           </button>
+          <button 
+            onClick={() => setView('calendar')}
+            className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all ${view === 'calendar' ? 'bg-black text-white' : 'hover:bg-black/5 text-black/60'}`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span className="font-medium text-sm">Arena Calendar</span>
+          </button>
           
           <p className="text-[10px] font-bold text-black/30 uppercase tracking-widest px-4 mt-6 mb-2">Performance</p>
           <button 
@@ -454,6 +700,9 @@ export default function App() {
         <button onClick={() => setView('today')} className={`p-2 rounded-xl ${view === 'today' ? 'bg-black text-white' : 'text-black/40'}`}>
           <CheckCircle2 className="w-5 h-5" />
         </button>
+        <button onClick={() => setView('calendar')} className={`p-2 rounded-xl ${view === 'calendar' ? 'bg-black text-white' : 'text-black/40'}`}>
+          <Calendar className="w-5 h-5" />
+        </button>
         <button onClick={() => setView('portfolio')} className={`p-2 rounded-xl ${view === 'portfolio' ? 'bg-black text-white' : 'text-black/40'}`}>
           <LayoutDashboard className="w-5 h-5" />
         </button>
@@ -476,28 +725,67 @@ export default function App() {
               exit={{ opacity: 0, x: -20 }}
               className="space-y-8"
             >
-              <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
+              <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                <div className="flex-1">
                   <p className="text-xs font-bold text-black/30 uppercase tracking-widest mb-1">Daily Grind</p>
-                  <h2 className="text-4xl font-bold tracking-tight">Today's Habits</h2>
+                  <h2 className="text-4xl font-bold tracking-tight">
+                    {selectedDate === new Date().toISOString().split('T')[0] ? "Today's Habits" : "Past Habits"}
+                  </h2>
                 </div>
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <p className="text-xs font-bold text-black/30 uppercase tracking-widest">Progress</p>
+
+                <div className="flex items-center justify-center">
+                  <div className="flex items-center gap-3 bg-white p-1.5 rounded-xl border border-black/5 shadow-sm">
+                    <button 
+                      onClick={() => {
+                        const d = new Date(selectedDate);
+                        d.setDate(d.getDate() - 1);
+                        setSelectedDate(d.toISOString().split('T')[0]);
+                      }}
+                      className="p-2.5 hover:bg-black/5 rounded-lg transition-colors"
+                    >
+                      <ArrowRight className="w-4 h-4 rotate-180" />
+                    </button>
+                    
+                    <div className="px-4">
+                      <input 
+                        type="date" 
+                        value={selectedDate}
+                        onChange={(e) => setSelectedDate(e.target.value)}
+                        onClick={(e) => {
+                          try {
+                            e.currentTarget.showPicker();
+                          } catch (err) {
+                            console.error("showPicker not supported", err);
+                          }
+                        }}
+                        onKeyDown={(e) => e.preventDefault()}
+                        className="text-sm font-mono font-bold bg-transparent border-none focus:ring-0 cursor-pointer text-center w-32 p-0"
+                      />
+                    </div>
+
+                    <button 
+                      onClick={() => {
+                        const d = new Date(selectedDate);
+                        d.setDate(d.getDate() + 1);
+                        setSelectedDate(d.toISOString().split('T')[0]);
+                      }}
+                      className="p-2.5 hover:bg-black/5 rounded-lg transition-colors"
+                    >
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 flex justify-end items-center gap-12">
+                  <div className="text-left">
+                    <p className="text-[10px] font-bold text-black/30 uppercase tracking-widest mb-1">Progress</p>
                     <p className="text-2xl font-mono font-bold">{userProgress}%</p>
                   </div>
-                  <div className="w-16 h-16 rounded-full border-4 border-black/5 flex items-center justify-center relative">
-                    <svg className="w-full h-full -rotate-90 absolute inset-0">
-                      <circle 
-                        cx="32" cy="32" r="28" 
-                        fill="none" stroke="currentColor" strokeWidth="4" 
-                        className="text-black"
-                        strokeDasharray={175.9}
-                        strokeDashoffset={175.9 - (175.9 * userProgress) / 100}
-                        style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-                      />
-                    </svg>
-                    <span className="text-xs font-bold">{logs.filter(l => l.user_id === currentUser.id && l.completed).length}/{habits.length}</span>
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold text-black/30 uppercase tracking-widest mb-1">Score</p>
+                    <p className="text-2xl font-mono font-bold">
+                      {logs.filter(l => l.user_id === currentUser.id && l.completed).length}/{habits.length}
+                    </p>
                   </div>
                 </div>
               </header>
@@ -505,15 +793,12 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {['Physical', 'Mental', 'Personality'].map(category => (
                   <div key={category} className="space-y-4">
-                    <div className="flex items-center gap-2 px-2">
-                      <HabitIcon category={category} />
-                      <h3 className="font-bold text-sm uppercase tracking-wider text-black/40">{category}</h3>
-                    </div>
+                    <h3 className="font-bold text-black/30 uppercase tracking-widest text-[10px] px-2">{category}</h3>
                     <div className="space-y-2">
                       {habits.filter(h => h.category === category).map(habit => {
                         const isCompleted = logs.find(l => l.user_id === currentUser.id && l.habit_id === habit.id)?.completed === 1;
                         return (
-                          <button
+                          <button 
                             key={habit.id}
                             onClick={() => handleToggleHabit(habit.id)}
                             className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition-all text-left ${
@@ -541,6 +826,17 @@ export default function App() {
                   Submit Daily Progress <ArrowRight className="w-5 h-5" />
                 </button>
               </div>
+            </motion.div>
+          )}
+
+          {view === 'calendar' && (
+            <motion.div 
+              key="calendar"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+            >
+              <SocialCalendar activity={socialActivity} friends={friends} currentUser={currentUser} />
             </motion.div>
           )}
 

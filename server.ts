@@ -29,6 +29,9 @@ try {
   // Column already exists, ignore
 }
 
+// Cleanup: Remove 'Anirudh' and any users without passwords (legacy/test data)
+db.prepare("DELETE FROM users WHERE name = ? OR password IS NULL").run("Anirudh");
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS habits (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -220,6 +223,20 @@ async function startServer() {
       }
     });
   }
+
+  app.get("/api/social/activity/:userId", (req, res) => {
+    const { userId } = req.params;
+    const activity = db.prepare(`
+      SELECT l.date, u.name, u.id as user_id, COUNT(*) as completed_count
+      FROM daily_logs l
+      JOIN users u ON l.user_id = u.id
+      JOIN friends f ON u.id = f.friend_id
+      WHERE f.user_id = ? AND l.completed = 1
+      GROUP BY l.date, u.id
+      ORDER BY l.date DESC
+    `).all(userId);
+    res.json(activity);
+  });
 
   // Vite integration
   if (process.env.NODE_ENV !== "production") {
