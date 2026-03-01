@@ -15,8 +15,7 @@ View your app in AI Studio: https://ai.studio/apps/ccff98ec-05b9-457b-924d-f5f9c
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
+2. Run the app:
    `npm run dev`
 
 ## Deploy On Render
@@ -24,8 +23,7 @@ View your app in AI Studio: https://ai.studio/apps/ccff98ec-05b9-457b-924d-f5f9c
 1. Push this repo to GitHub.
 2. In Render, click `New +` -> `Blueprint`.
 3. Select this repository (Render will read [`render.yaml`](render.yaml)).
-4. Set `GEMINI_API_KEY` in the Render environment variables.
-5. Deploy.
+4. Deploy.
 
 Notes:
 - The app listens on `PORT` automatically in Render.

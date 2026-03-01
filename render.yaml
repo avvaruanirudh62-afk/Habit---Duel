@@ -9,8 +9,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: GEMINI_API_KEY
-        sync: false
       - key: DB_PATH
         value: /var/data/habits.db
     disk:
