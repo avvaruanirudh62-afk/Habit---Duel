@@ -9,7 +9,8 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const db = new Database("habits.db");
+const dbPath = process.env.DB_PATH || "habits.db";
+const db = new Database(dbPath);
 
 // Initialize Database
 db.exec(`
@@ -252,7 +253,8 @@ async function startServer() {
     });
   }
 
-  const PORT = 3000;
+  const portFromEnv = Number.parseInt(process.env.PORT || "", 10);
+  const PORT = Number.isFinite(portFromEnv) ? portFromEnv : 3000;
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
