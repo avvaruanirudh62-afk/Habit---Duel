@@ -549,7 +549,7 @@ async function startServer() {
         completed_users: [] as Array<{ id: number; name: string }>,
         missed_users: [] as Array<{ id: number; name: string }>,
         everyone_completed: status.total_people > 0 && status.completed_people === status.total_people,
-        anyone_missed: status.missed_people > 0,
+        anyone_missed: status.total_people > 0 && status.missed_people === status.total_people,
       }));
 
       const completedUsersResult = await pool.query(
