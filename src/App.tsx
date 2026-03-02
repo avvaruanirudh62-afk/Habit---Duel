@@ -10,6 +10,7 @@ import {
   ArrowRight,
   Brain,
   Calendar,
+  Check,
   CheckCircle2,
   Dumbbell,
   Flame,
@@ -22,9 +23,9 @@ import {
   TrendingUp,
   Trophy,
   UserCircle2,
-  UserMinus,
   UserPlus,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -1340,7 +1341,9 @@ export default function App() {
 
               <div className="surface-card p-4">
                 <label className="relative block">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+                  <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">
+                    <Search className="h-4 w-4" />
+                  </span>
                   <input
                     type="text"
                     value={searchQuery}
@@ -1369,10 +1372,14 @@ export default function App() {
 
                       <button
                         onClick={() => (isFriend ? handleRemoveFriend(user.id) : handleAddFriend(user.id))}
-                        className={isFriend ? 'action-secondary h-10 w-10 text-[var(--danger)]' : 'action-primary h-10 w-10'}
+                        className={
+                          isFriend
+                            ? 'action-secondary h-10 w-10 text-[var(--danger)]'
+                            : 'action-secondary h-10 w-10 text-emerald-600'
+                        }
                         aria-label={isFriend ? `Remove ${user.name}` : `Add ${user.name}`}
                       >
-                        {isFriend ? <UserMinus className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                        {isFriend ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
                       </button>
                     </div>
                   );

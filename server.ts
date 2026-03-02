@@ -366,7 +366,7 @@ async function startServer() {
        AND l.date = d.date
       CROSS JOIN habit_total h
       GROUP BY d.date, u.id, u.name, h.total_habits
-      HAVING COALESCE(SUM(l.completed), 0) >= h.total_habits
+      HAVING COALESCE(SUM(l.completed), 0) > 0
       ORDER BY d.date DESC, u.name ASC
     `).all(userId, userId) as Array<{
       date: string;
