@@ -14,12 +14,27 @@ if (!databaseUrl) {
   throw new Error("DATABASE_URL is required. Use a hosted Postgres connection string.");
 }
 
+const normalizedDatabaseUrl = (() => {
+  try {
+    const parsed = new URL(databaseUrl);
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("sslcert");
+    parsed.searchParams.delete("sslkey");
+    parsed.searchParams.delete("sslrootcert");
+    parsed.searchParams.delete("sslcrl");
+    parsed.searchParams.delete("uselibpqcompat");
+    return parsed.toString();
+  } catch {
+    return databaseUrl;
+  }
+})();
+
 const shouldUseSSL =
   process.env.PGSSLMODE === "require" ||
   (process.env.NODE_ENV === "production" && process.env.PGSSLMODE !== "disable");
 
 const pool = new Pool({
-  connectionString: databaseUrl,
+  connectionString: normalizedDatabaseUrl,
   ssl: shouldUseSSL ? { rejectUnauthorized: false } : undefined,
 });
 

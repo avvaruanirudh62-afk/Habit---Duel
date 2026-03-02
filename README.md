@@ -31,3 +31,4 @@ Notes:
 - The app listens on `PORT` automatically in Render.
 - This app now uses Postgres for persistent auth/data.
 - For a free hosted Postgres, use Neon or Supabase and paste the connection string into `DATABASE_URL`.
+- If your provider URL includes `sslmode=...`, this server normalizes it automatically and applies SSL in code.
